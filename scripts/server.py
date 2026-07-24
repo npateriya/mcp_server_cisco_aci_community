@@ -88,6 +88,13 @@ class ACIClient:
                 else:
                     return {"error": f"Unsupported method: {method}", "status": "error"}
                 
+                if response.status_code == 403:
+                    # Session token expired — clear cookies and retry once with fresh auth.
+                    self.session_cookies = None
+                    if not self.authenticate():
+                        return {"error": "Re-authentication failed", "status": "error"}
+                    return self.make_request(endpoint, method, query_params, payload)
+
                 if response.status_code in [200, 201, 202]:
                     try:
                         return {
